@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TierNDER ❤️</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #111;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+/* Container */
+#app {
+  width: 360px;
+  height: 640px;
+  position: relative;
+}
+
+/* Karte */
+.card {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+  background: black;
+  display: flex;
+  align-items: flex-end;
+  touch-action: none;
+}
+
+.card img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.info {
+  width: 100%;
+  padding: 20px;
+  color: white;
+  background: linear-gradient(transparent, rgba(0,0,0,0.9));
+}
+
+.label {
+  position: absolute;
+  top: 40px;
+  font-size: 28px;
+  font-weight: bold;
+  padding: 10px 16px;
+  border: 3px solid;
+  border-radius: 12px;
+  opacity: 0;
+}
+
+.like {
+  left: 20px;
+  color: #2ecc71;
+  border-color: #2ecc71;
+  transform: rotate(-20deg);
+}
+
+.nope {
+  right: 20px;
+  color: #ff4d4d;
+  border-color: #ff4d4d;
+  transform: rotate(20deg);
+}
+
+/* MATCH SCREEN */
+#matchScreen {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: rgba(0,0,0,0.95);
+  color: white;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  padding: 30px;
+  box-sizing: border-box;
+}
+
+#matchScreen h1 {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+#story {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 25px;
+}
+
+button {
+  padding: 14px;
+  border-radius: 30px;
+  border: none;
+  font-size: 16px;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.primary {
+  background: #ff5a5f;
+  color: white;
+}
+
+.secondary {
+  background: transparent;
+  color: white;
+  border: 1px solid white;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app"></div>
+
+<div id="matchScreen">
+  <h1 id="matchTitle"></h1>
+  <p id="story"></p>
+
+  <button class="primary" id="donateBtn">
+    ❤️ Jetzt helfen
+  </button>
+
+  <button class="secondary" id="continueBtn">
+    Weiter swipen
+  </button>
+</div>
+
+<script>
+const animals = [
+  {
+    name: "Susi 🐷",
+    teaser: "Snack-Queen & Bauchkraul-Profi",
+    img: "https://placehold.co/400x600?text=Susi",
+    link: "https://hof-sonnenweide.at/susi",
+    story: "Susi sollte eigentlich geschlachtet werden. Heute liegt sie im Stroh, schnarcht zufrieden – und zeigt jeden Tag, dass jedes Leben eine zweite Chance verdient."
+  },
+  {
+    name: "Gerhard 🐐",
+    teaser: "Chaos mit Charme",
+    img: "https://placehold.co/400x600?text=Gerhard",
+    link: "https://hof-sonnenweide.at/gerhard",
+    story: "Gerhard war nie gewollt. Heute bringt er alle zum Lachen. Hinter seiner frechen Art steckt ein Tier, das einfach dazugehören will."
+  }
+];
+
+const app = document.getElementById("app");
+const matchScreen = document.getElementById("matchScreen");
+const matchTitle = document.getElementById("matchTitle");
+const story = document.getElementById("story");
+const donateBtn = document.getElementById("donateBtn");
+const continueBtn = document.getElementById("continueBtn");
+
+let currentLink = "";
+
+/* Karte erstellen */
+function createCard(data) {
+  const card = document.createElement("div");
+  card.classList.add("card");
+
+  card.innerHTML = `
+    <img src="${data.img}">
+    <div class="label like">LIKE</div>
+    <div class="label nope">NOPE</div>
+    <div class="info">
+      <h2>${data.name}</h2>
+      <p>${data.teaser}</p>
+    </div>
+  `;
+
+  let startX = 0;
+  let currentX = 0;
+  let dragging = false;
+
+  const like = card.querySelector(".like");
+  const nope = card.querySelector(".nope");
+
+  card.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    startX = e.clientX;
+    card.setPointerCapture(e.pointerId);
+  });
+
+  card.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+
+    currentX = e.clientX - startX;
+
+    card.style.transform =
+      `translateX(${currentX}px) rotate(${currentX/10}deg)`;
+
+    like.style.opacity = currentX > 0 ? Math.min(currentX / 100, 1) : 0;
+    nope.style.opacity = currentX < 0 ? Math.min(-currentX / 100, 1) : 0;
+  });
+
+  card.addEventListener("pointerup", () => {
+    dragging = false;
+
+    if (currentX > 120) {
+      currentLink = data.link;
+
+      matchTitle.innerText =
+        `${data.name} hat dich schon gesucht ❤️`;
+
+      story.innerText = data.story;
+
+      matchScreen.style.display = "flex";
+
+      card.remove();
+
+    } else if (currentX < -120) {
+      card.style.transform =
+        "translateX(-500px) rotate(-30deg)";
+      setTimeout(() => card.remove(), 300);
+
+    } else {
+      card.style.transform = "";
+      like.style.opacity = 0;
+      nope.style.opacity = 0;
+    }
+  });
+
+  return card;
+}
+
+/* Karten laden */
+animals.reverse().forEach(a =>
+  app.appendChild(createCard(a))
+);
+
+/* Buttons */
+donateBtn.onclick = () => {
+  window.location.href = currentLink;
+};
+
+continueBtn.onclick = () => {
+  matchScreen.style.display = "none";
+};
+</script>
+
+</body>
+</html>
